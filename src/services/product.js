@@ -34,7 +34,8 @@ export const getAllProducts = async () => {
       .from('products')
       .select(`
         *,
-        companies (name, status)
+        companies (name, status),
+        users:last_updated_by (email)
       `)
       .order('name', { ascending: true })
 

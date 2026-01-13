@@ -6,6 +6,8 @@ import { Navbar } from '@components/Common/Navbar'
 import Dashboard from '@components/Dashboard/Dashboard'
 import CompanyManagement from '@components/Admin/CompanyManagement'
 import VendorManagement from '@components/Admin/VendorManagement'
+import ProductMaster from '@components/Admin/ProductMaster'
+import InvoiceManagement from '@components/Admin/InvoiceManagement'
 import ProductSearch from '@components/Worker/ProductSearch'
 
 // Layout wrapper with Navbar
@@ -98,7 +100,7 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['root', 'admin']}>
                 <MainLayout>
-                  <ComingSoon title="Product Master" />
+                  <ProductMaster />
                 </MainLayout>
               </ProtectedRoute>
             }
@@ -109,7 +111,7 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['root', 'admin']}>
                 <MainLayout>
-                  <ComingSoon title="Invoice Management" />
+                  <InvoiceManagement />
                 </MainLayout>
               </ProtectedRoute>
             }

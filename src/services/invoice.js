@@ -40,7 +40,9 @@ export const getAllInvoices = async (includeDeleted = false) => {
       .select(`
         *,
         companies (name),
-        vendors (name)
+        vendors (name),
+        last_edited_user:last_edited_by (email),
+        created_user:created_by (email)
       `)
 
     if (!includeDeleted) {
@@ -64,7 +66,9 @@ export const getInvoiceById = async (id) => {
       .select(`
         *,
         companies (name),
-        vendors (name, contact_person, phone),
+        vendors (name, email, phone),
+        created_user:created_by (email),
+        last_edited_user:last_edited_by (email),
         invoice_items (
           *,
           products (name, variant)
@@ -81,7 +85,7 @@ export const getInvoiceById = async (id) => {
 /**
  * Create new invoice
  */
-export const createInvoice = async (invoiceData, items) => {
+export const createInvoice = async (invoiceData) => {
   return asyncHandler(async () => {
     const { data: { user } } = await supabase.auth.getUser()
     
@@ -90,11 +94,13 @@ export const createInvoice = async (invoiceData, items) => {
       .from('invoices')
       .insert([{
         company_id: invoiceData.company_id,
-        vendor_id: invoiceData.vendor_id,
+        vendor_id: invoiceData.vendor_id || null,
         vendor_invoice_number: invoiceData.vendor_invoice_number,
         invoice_date: invoiceData.invoice_date,
-        status: invoiceData.status || 'draft',
-        created_by: user.id
+        total_amount: invoiceData.total_amount,
+        created_by: user.id,
+        last_edited_by: user.id,
+        last_edited_at: new Date().toISOString()
       }])
       .select()
       .single()
@@ -102,21 +108,25 @@ export const createInvoice = async (invoiceData, items) => {
     if (invoiceError) throw invoiceError
 
     // Create invoice items
-    const itemsToInsert = items.map(item => ({
-      invoice_id: invoice.id,
-      product_id: item.product_id,
-      product_name_snapshot: item.product_name_snapshot,
-      rate_used: item.rate_used,
-      gst_percentage: item.gst_percentage,
-      after_gst_rate: item.after_gst_rate,
-      quantity: item.quantity
-    }))
+    if (invoiceData.invoice_items && invoiceData.invoice_items.length > 0) {
+      const itemsToInsert = invoiceData.invoice_items.map(item => ({
+        invoice_id: invoice.id,
+        product_id: item.product_id || null,
+        product_name: item.product_name,
+        base_rate: item.base_rate,
+        gst_percentage: item.gst_percentage,
+        gst_value: item.gst_value,
+        final_rate: item.final_rate,
+        quantity: item.quantity,
+        amount: item.amount
+      }))
 
-    const { error: itemsError } = await supabase
-      .from('invoice_items')
-      .insert(itemsToInsert)
+      const { error: itemsError } = await supabase
+        .from('invoice_items')
+        .insert(itemsToInsert)
 
-    if (itemsError) throw itemsError
+      if (itemsError) throw itemsError
+    }
 
     return invoice
   })
@@ -125,7 +135,7 @@ export const createInvoice = async (invoiceData, items) => {
 /**
  * Update invoice
  */
-export const updateInvoice = async (id, invoiceData, items) => {
+export const updateInvoice = async (id, invoiceData) => {
   return asyncHandler(async () => {
     const { data: { user } } = await supabase.auth.getUser()
     
@@ -133,12 +143,12 @@ export const updateInvoice = async (id, invoiceData, items) => {
     const { data: invoice, error: invoiceError } = await supabase
       .from('invoices')
       .update({
-        vendor_id: invoiceData.vendor_id,
+        vendor_id: invoiceData.vendor_id || null,
         vendor_invoice_number: invoiceData.vendor_invoice_number,
         invoice_date: invoiceData.invoice_date,
-        status: invoiceData.status,
-        updated_at: new Date().toISOString(),
-        updated_by: user.id
+        total_amount: invoiceData.total_amount,
+        last_edited_by: user.id,
+        last_edited_at: new Date().toISOString()
       })
       .eq('id', id)
       .select()
@@ -155,21 +165,25 @@ export const updateInvoice = async (id, invoiceData, items) => {
     if (deleteError) throw deleteError
 
     // Insert new items
-    const itemsToInsert = items.map(item => ({
-      invoice_id: id,
-      product_id: item.product_id,
-      product_name_snapshot: item.product_name_snapshot,
-      rate_used: item.rate_used,
-      gst_percentage: item.gst_percentage,
-      after_gst_rate: item.after_gst_rate,
-      quantity: item.quantity
-    }))
+    if (invoiceData.invoice_items && invoiceData.invoice_items.length > 0) {
+      const itemsToInsert = invoiceData.invoice_items.map(item => ({
+        invoice_id: id,
+        product_id: item.product_id || null,
+        product_name: item.product_name,
+        base_rate: item.base_rate,
+        gst_percentage: item.gst_percentage,
+        gst_value: item.gst_value,
+        final_rate: item.final_rate,
+        quantity: item.quantity,
+        amount: item.amount
+      }))
 
-    const { error: itemsError } = await supabase
-      .from('invoice_items')
-      .insert(itemsToInsert)
+      const { error: itemsError } = await supabase
+        .from('invoice_items')
+        .insert(itemsToInsert)
 
-    if (itemsError) throw itemsError
+      if (itemsError) throw itemsError
+    }
 
     return invoice
   })
@@ -195,6 +209,30 @@ export const softDeleteInvoice = async (id) => {
 
     if (error) throw error
     return data
+  })
+}
+
+/**
+ * Delete invoice (hard delete)
+ */
+export const deleteInvoice = async (id) => {
+  return asyncHandler(async () => {
+    // Delete invoice items first (FK constraint)
+    const { error: itemsError } = await supabase
+      .from('invoice_items')
+      .delete()
+      .eq('invoice_id', id)
+
+    if (itemsError) throw itemsError
+
+    // Delete invoice
+    const { error } = await supabase
+      .from('invoices')
+      .delete()
+      .eq('id', id)
+
+    if (error) throw error
+    return { success: true }
   })
 }
 
