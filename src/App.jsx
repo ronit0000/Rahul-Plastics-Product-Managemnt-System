@@ -9,6 +9,12 @@ import VendorManagement from '@components/Admin/VendorManagement'
 import ProductMaster from '@components/Admin/ProductMaster'
 import InvoiceManagement from '@components/Admin/InvoiceManagement'
 import ProductSearch from '@components/Worker/ProductSearch'
+import UserManagement from '@components/Admin/UserManagement'
+import TransportManagement from '@components/Admin/TransportManagement'
+import ReceiptEntry from '@components/Worker/ReceiptEntry'
+import ReceiptList from '@components/Worker/ReceiptList'
+import ReceiptVerificationList from '@components/Admin/ReceiptVerificationList'
+import VerificationForm from '@components/Admin/VerificationForm'
 
 // Layout wrapper with Navbar
 const MainLayout = ({ children }) => (
@@ -19,6 +25,7 @@ const MainLayout = ({ children }) => (
     </main>
   </div>
 )
+
 
 const Unauthorized = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -61,29 +68,29 @@ function App() {
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/companies"
             element={
-              <ProtectedRoute allowedRoles={['root', 'admin']}>
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
                 <MainLayout>
                   <CompanyManagement />
                 </MainLayout>
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/vendors"
             element={
-              <ProtectedRoute allowedRoles={['root', 'admin']}>
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
                 <MainLayout>
                   <VendorManagement />
                 </MainLayout>
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/product-search"
             element={
@@ -94,40 +101,117 @@ function App() {
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/products"
             element={
-              <ProtectedRoute allowedRoles={['root', 'admin']}>
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
                 <MainLayout>
                   <ProductMaster />
                 </MainLayout>
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/invoices"
             element={
-              <ProtectedRoute allowedRoles={['root', 'admin']}>
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
                 <MainLayout>
                   <InvoiceManagement />
                 </MainLayout>
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/users"
             element={
-              <ProtectedRoute allowedRoles={['root', 'admin']}>
+              <ProtectedRoute allowedRoles={['root', 'owner']}>
                 <MainLayout>
-                  <ComingSoon title="User Management" />
+                  <UserManagement />
                 </MainLayout>
               </ProtectedRoute>
             }
           />
-          
+
+          <Route
+            path="/transports"
+            element={
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
+                <MainLayout>
+                  <TransportManagement />
+                </MainLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/receipts"
+            element={
+              <ProtectedRoute>
+                <MainLayout>
+                  <ReceiptList />
+                </MainLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/receipts/new"
+            element={
+              <ProtectedRoute>
+                <MainLayout>
+                  <ReceiptEntry />
+                </MainLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/receipts/:receiptId/edit"
+            element={
+              <ProtectedRoute>
+                <MainLayout>
+                  <ReceiptEntry />
+                </MainLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/receipts/verify"
+            element={
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
+                <MainLayout>
+                  <ReceiptVerificationList />
+                </MainLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/receipts/verify/:receiptId"
+            element={
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
+                <MainLayout>
+                  <VerificationForm />
+                </MainLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/receipts/:receiptId/verify"
+            element={
+              <ProtectedRoute allowedRoles={['root', 'admin', 'owner']}>
+                <MainLayout>
+                  <VerificationForm />
+                </MainLayout>
+              </ProtectedRoute>
+            }
+          />
+
           <Route
             path="/audit-logs"
             element={

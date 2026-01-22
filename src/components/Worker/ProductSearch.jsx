@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Search, Filter } from 'lucide-react'
+import { Search, Filter, Download, FileSpreadsheet } from 'lucide-react'
 import { searchProducts, getAllProducts } from '@services/product'
 import { getActiveCompanies } from '@services/company'
 import { LoadingSpinner } from '@components/Common/LoadingSpinner'
 import { formatDate, formatCurrency } from '@utils/formatters'
+import { exportToExcel, exportToPDF } from '@utils/exportHelpers'
 import { PAGINATION_OPTIONS } from '@utils/constants'
 
 const ProductSearch = () => {
@@ -111,12 +112,67 @@ const ProductSearch = () => {
     return <LoadingSpinner />
   }
 
+  const getCompanyName = (companyId) => {
+    const company = companies.find(c => c.id === companyId)
+    return company ? company.name : 'N/A'
+  }
+
+  const handleExportExcel = () => {
+    const exportData = productsArray.map(product => ({
+      'Company': product.companies?.name || 'N/A',
+      'Product Name': product.name,
+      'Variant': product.variant || '-',
+      'Base Rate': product.base_rate,
+      'GST %': product.gst_percentage,
+      'After GST Rate': product.after_gst_rate,
+      'Last Updated': formatDate(product.last_updated_at)
+    }))
+
+    exportToExcel(exportData, `Products_${new Date().toISOString().split('T')[0]}`, 'Products')
+  }
+
+  const handleExportPDF = () => {
+    const columns = ['Company', 'Product Name', 'Variant', 'Base Rate', 'GST %', 'After GST']
+    const pdfData = productsArray.map(product => [
+      product.companies?.name || 'N/A',
+      product.name,
+      product.variant || '-',
+      `₹${product.base_rate.toFixed(2)}`,
+      `${product.gst_percentage}%`,
+      `₹${product.after_gst_rate.toFixed(2)}`
+    ])
+
+    exportToPDF(columns, pdfData, `Products_${new Date().toISOString().split('T')[0]}`, 'Products Price List')
+  }
+
   return (
     <div className="p-6">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Product Search</h1>
-        <p className="text-gray-600 mt-1">Search for products and view latest rates</p>
+      <div className="mb-6 flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Product Search</h1>
+          <p className="text-gray-600 mt-1">Search for products and view latest rates</p>
+        </div>
+        {productsArray.length > 0 && (
+          <div className="flex gap-2">
+            <button
+              onClick={handleExportExcel}
+              className="btn-secondary flex items-center gap-2"
+              title="Export to Excel"
+            >
+              <FileSpreadsheet size={18} />
+              Excel
+            </button>
+            <button
+              onClick={handleExportPDF}
+              className="btn-secondary flex items-center gap-2"
+              title="Export to PDF"
+            >
+              <Download size={18} />
+              PDF
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Error Alert */}
@@ -247,7 +303,7 @@ const ProductSearch = () => {
           >
             Previous
           </button>
-          
+
           {[...Array(totalPages)].map((_, index) => {
             const page = index + 1
             // Show first, last, current, and adjacent pages
@@ -260,11 +316,10 @@ const ProductSearch = () => {
                 <button
                   key={page}
                   onClick={() => handlePageChange(page)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    currentPage === page
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                  }`}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${currentPage === page
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                    }`}
                 >
                   {page}
                 </button>
@@ -274,7 +329,7 @@ const ProductSearch = () => {
             }
             return null
           })}
-          
+
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage === totalPages}

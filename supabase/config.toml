@@ -1,0 +1,8 @@
+[functions.create-employee]
+verify_jwt = false
+
+[functions.delete-employee]
+verify_jwt = false
+
+[functions.ensure-user-profile]
+verify_jwt = false

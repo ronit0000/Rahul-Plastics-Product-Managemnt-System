@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit2, ToggleLeft, ToggleRight } from 'lucide-react'
+import { Plus, Search, Edit2, ToggleLeft, ToggleRight, Download, FileSpreadsheet } from 'lucide-react'
 import { getAllCompanies, createCompany, updateCompany, toggleCompanyStatus } from '@services/company'
 import { useAuth } from '@context/AuthContext'
 import { LoadingSpinner } from '@components/Common/LoadingSpinner'
 import CompanyModal from './CompanyModal'
+import { exportToExcel, exportToPDF } from '@utils/exportHelpers'
 
 const CompanyManagement = () => {
   const { isRoot, isAdmin } = useAuth()
@@ -113,6 +114,27 @@ const CompanyManagement = () => {
     }
   }
 
+  const handleExportExcel = () => {
+    const exportData = filteredCompanies.map(company => ({
+      'Company Name': company.name,
+      'Status': company.status,
+      'Created At': new Date(company.created_at).toLocaleDateString('en-IN')
+    }))
+
+    exportToExcel(exportData, `Companies_${new Date().toISOString().split('T')[0]}`, 'Companies')
+  }
+
+  const handleExportPDF = () => {
+    const columns = ['Company Name', 'Status', 'Created At']
+    const pdfData = filteredCompanies.map(company => [
+      company.name,
+      company.status,
+      new Date(company.created_at).toLocaleDateString('en-IN')
+    ])
+
+    exportToPDF(columns, pdfData, `Companies_${new Date().toISOString().split('T')[0]}`, 'Companies List')
+  }
+
   if (loading) {
     return <LoadingSpinner />
   }
@@ -126,13 +148,31 @@ const CompanyManagement = () => {
           <p className="text-gray-600 mt-1">Manage all your companies here</p>
         </div>
         {(isRoot || isAdmin) && (
-          <button
-            onClick={handleAddCompany}
-            className="btn-primary flex items-center gap-2"
-          >
-            <Plus size={20} />
-            Add Company
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={handleExportExcel}
+              className="btn-secondary flex items-center gap-2"
+              title="Export to Excel"
+            >
+              <FileSpreadsheet size={18} />
+              Excel
+            </button>
+            <button
+              onClick={handleExportPDF}
+              className="btn-secondary flex items-center gap-2"
+              title="Export to PDF"
+            >
+              <Download size={18} />
+              PDF
+            </button>
+            <button
+              onClick={handleAddCompany}
+              className="btn-primary flex items-center gap-2"
+            >
+              <Plus size={20} />
+              Add Company
+            </button>
+          </div>
         )}
       </div>
 
@@ -197,11 +237,10 @@ const CompanyManagement = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span
-                        className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                          company.status === 'active'
+                        className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${company.status === 'active'
                             ? 'bg-green-100 text-green-800'
                             : 'bg-red-100 text-red-800'
-                        }`}
+                          }`}
                       >
                         {company.status}
                       </span>
@@ -221,11 +260,10 @@ const CompanyManagement = () => {
                           </button>
                           <button
                             onClick={() => handleToggleStatus(company)}
-                            className={`${
-                              company.status === 'active'
+                            className={`${company.status === 'active'
                                 ? 'text-red-600 hover:text-red-900'
                                 : 'text-green-600 hover:text-green-900'
-                            }`}
+                              }`}
                             title={company.status === 'active' ? 'Deactivate' : 'Activate'}
                           >
                             {company.status === 'active' ? (

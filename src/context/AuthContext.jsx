@@ -56,6 +56,16 @@ export const AuthProvider = ({ children }) => {
 
       if (error) throw error
       
+      // Check if user is active
+      if (!data.is_active) {
+        console.error('User account is inactive')
+        await supabase.auth.signOut()
+        setUserRole(null)
+        setUser(null)
+        setLoading(false)
+        return
+      }
+      
       setUserRole(data)
     } catch (error) {
       console.error('Error fetching user role:', error)
@@ -91,7 +101,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   const isRoot = () => userRole?.role === 'root'
-  const isAdmin = () => userRole?.role === 'admin' || userRole?.role === 'root'
+  const isAdmin = () => ['admin', 'owner', 'root'].includes(userRole?.role)
   const isWorker = () => userRole?.role === 'worker'
 
   const value = {

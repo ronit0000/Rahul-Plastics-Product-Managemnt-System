@@ -20,6 +20,14 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   }
 })
 
+// Helper to get auth headers for edge function calls
+export const getAuthHeaders = async () => {
+  const { data: { session } } = await supabase.auth.getSession()
+  return session?.access_token 
+    ? { Authorization: `Bearer ${session.access_token}` }
+    : {}
+}
+
 // Helper to check connection
 export const checkSupabaseConnection = async () => {
   try {

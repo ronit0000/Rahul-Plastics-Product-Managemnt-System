@@ -83,6 +83,37 @@ export const getInvoiceById = async (id) => {
 }
 
 /**
+ * Get invoice by invoice number
+ */
+export const getInvoiceByNumber = async (invoiceNumber, companyId = null) => {
+  return asyncHandler(async () => {
+    let query = supabase
+      .from('invoices')
+      .select(`
+        *,
+        companies (name),
+        vendors (name, email, phone),
+        created_user:created_by (email),
+        last_edited_user:last_edited_by (email),
+        invoice_items (
+          *,
+          products (name, variant)
+        )
+      `)
+      .eq('invoice_number', invoiceNumber)
+
+    if (companyId) {
+      query = query.eq('company_id', companyId)
+    }
+
+    const { data, error } = await query.maybeSingle()
+
+    if (error) throw error
+    return data
+  })
+}
+
+/**
  * Create new invoice
  */
 export const createInvoice = async (invoiceData) => {

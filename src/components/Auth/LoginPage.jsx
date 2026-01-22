@@ -15,7 +15,13 @@ export const LoginPage = () => {
     setError('')
     setLoading(true)
 
-    const result = await signIn(email, password)
+    // Convert username to email format if no @ present
+    let loginEmail = email.trim()
+    if (!loginEmail.includes('@')) {
+      loginEmail = `${loginEmail}@rahulplastics.local`
+    }
+
+    const result = await signIn(loginEmail, password)
 
     if (result.success) {
       navigate('/dashboard')
@@ -51,16 +57,16 @@ export const LoginPage = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address
+                Username or Email
               </label>
               <input
                 id="email"
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="input-field"
-                placeholder="you@example.com"
+                placeholder="username or email@example.com"
                 disabled={loading}
               />
             </div>

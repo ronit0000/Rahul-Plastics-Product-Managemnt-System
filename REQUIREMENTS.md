@@ -576,6 +576,8 @@ invoice_items (many) ──> (1) product_receipt_items
 
 ## ✅ Implementation Checklist
 
+> **📋 For detailed phase breakdown with sub-phases and tracking, see [IMPLEMENTATION_PHASES.md](./IMPLEMENTATION_PHASES.md)**
+
 ### Phase 1: Database Schema Updates
 - [ ] Create `transports` table (with created_by for owner tracking)
 - [ ] Create `product_receipts` table

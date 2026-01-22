@@ -1,14 +1,16 @@
 import { useAuth } from '@context/AuthContext'
 import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { 
-  Building2, 
-  Users, 
-  Package, 
-  FileText, 
-  UserCog, 
+import {
+  Building2,
+  Users,
+  Truck,
+  Package,
+  FileText,
   ClipboardList,
-  Search
+  Search,
+  ClipboardCheck,
+  UserCog
 } from 'lucide-react'
 import { getAllCompanies } from '@services/company'
 import { getAllVendors } from '@services/vendor'
@@ -24,10 +26,16 @@ const Dashboard = () => {
     invoices: 0
   })
 
-  // Fetch stats for admin/root
+  // Store role checks in variables to prevent infinite loop
+  const isRootUser = isRoot()
+  const isAdminUser = isAdmin()
+  const isWorkerUser = isWorker()
+  const isOwnerUser = userRole?.role === 'owner'
+
+  // Fetch stats for admin/root/owner
   useEffect(() => {
     const fetchStats = async () => {
-      if (isRoot() || isAdmin()) {
+      if (isRootUser || isAdminUser || isOwnerUser) {
         try {
           const [companiesResult, vendorsResult, productsResult, invoicesResult] = await Promise.all([
             getAllCompanies(),
@@ -49,16 +57,7 @@ const Dashboard = () => {
     }
 
     fetchStats()
-  }, [isRoot, isAdmin])
-
-  // Debug logging
-  console.log('Dashboard Debug:', { 
-    userRole, 
-    isRoot: isRoot(), 
-    isAdmin: isAdmin(), 
-    isWorker: isWorker(),
-    user: user?.email 
-  })
+  }, [isRootUser, isAdminUser, isOwnerUser])
 
   const adminCards = [
     {
@@ -67,23 +66,39 @@ const Dashboard = () => {
       icon: Building2,
       link: '/companies',
       color: 'bg-blue-500',
-      visible: isRoot() || isAdmin()
+      visible: isRootUser || isOwnerUser || isAdminUser
     },
     {
-      title: 'Vendor Management',
-      description: 'Manage vendor information',
-      icon: Users,
-      link: '/vendors',
-      color: 'bg-green-500',
-      visible: isRoot() || isAdmin()
-    },
-    {
-      title: 'Product Master',
-      description: 'Manage product catalog & rates',
+      title: 'Product Management',
+      description: 'Manage products and pricing',
       icon: Package,
       link: '/products',
+      color: 'bg-pink-500',
+      visible: isRootUser || isOwnerUser || isAdminUser
+    },
+    {
+      title: 'User Management',
+      description: 'Manage users and permissions',
+      icon: UserCog,
+      link: '/users',
       color: 'bg-purple-500',
-      visible: isRoot() || isAdmin()
+      visible: isRootUser || isOwnerUser
+    },
+    {
+      title: 'Transport Management',
+      description: 'Manage transport services',
+      icon: Truck,
+      link: '/transports',
+      color: 'bg-teal-500',
+      visible: isRootUser || isOwnerUser || isAdminUser
+    },
+    {
+      title: 'Verify Receipts',
+      description: 'Review and verify incoming stock',
+      icon: ClipboardCheck,
+      link: '/receipts/verify',
+      color: 'bg-green-600',
+      visible: isRootUser || isOwnerUser || isAdminUser
     },
     {
       title: 'Invoice Management',
@@ -91,23 +106,7 @@ const Dashboard = () => {
       icon: FileText,
       link: '/invoices',
       color: 'bg-orange-500',
-      visible: isRoot() || isAdmin()
-    },
-    {
-      title: 'User Management',
-      description: 'Manage users and permissions',
-      icon: UserCog,
-      link: '/users',
-      color: 'bg-red-500',
-      visible: isRoot() || isAdmin()
-    },
-    {
-      title: 'Audit Logs',
-      description: 'View system activity logs',
-      icon: ClipboardList,
-      link: '/audit-logs',
-      color: 'bg-indigo-500',
-      visible: isRoot()
+      visible: isRootUser || isOwnerUser || isAdminUser
     }
   ]
 
@@ -119,15 +118,21 @@ const Dashboard = () => {
       link: '/product-search',
       color: 'bg-teal-500',
       visible: true // Everyone can search products
+    },
+    {
+      title: 'Product Receipts',
+      description: 'Record incoming stock from transport',
+      icon: ClipboardList,
+      link: '/receipts',
+      color: 'bg-blue-600',
+      visible: true
     }
   ]
 
-  // Show only product search for workers, all cards for admin/root
-  const visibleCards = isWorker() 
-    ? workerCards 
+  // Show only product search for workers, essential cards for admin/root
+  const visibleCards = isWorkerUser
+    ? workerCards
     : [...adminCards.filter(card => card.visible), ...workerCards]
-
-  console.log('Visible Cards:', visibleCards.length, visibleCards.map(c => c.title))
 
   return (
     <div className="p-6">
@@ -137,9 +142,10 @@ const Dashboard = () => {
           Welcome, {user?.email}!
         </h1>
         <p className="text-gray-600 mt-2">
-          {isRoot() && 'You have full system access as Root Administrator'}
-          {isAdmin() && 'Manage your company data and operations'}
-          {isWorker() && 'Search for product information and rates'}
+          {isRootUser && 'You have full system access as Root Administrator'}
+          {isOwnerUser && !isRootUser && 'You have full system access as Owner'}
+          {isAdminUser && !isRootUser && !isOwnerUser && 'Manage your company data and operations'}
+          {isWorkerUser && 'Search for product information and rates'}
         </p>
       </div>
 
@@ -169,7 +175,7 @@ const Dashboard = () => {
       </div>
 
       {/* Quick Stats (for admins) */}
-      {(isRoot() || isAdmin()) && (
+      {(isRootUser || isAdminUser || isOwnerUser) && (
         <div className="mt-8">
           <h2 className="text-xl font-bold text-gray-900 mb-4">Quick Overview</h2>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
